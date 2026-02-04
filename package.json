@@ -1,0 +1,17 @@
+{
+  "name": "venuepilot-scraper",
+  "version": "1.0.0",
+  "description": "Scrape show dates, bands, and venues from VenuePilot calendars",
+  "main": "scraper.js",
+  "scripts": {
+    "scrape": "node scraper.js",
+    "discover": "node discover-api.js"
+  },
+  "keywords": ["venuepilot", "scraper", "events", "concerts"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "playwright": "^1.58.1"
+  }
+}
