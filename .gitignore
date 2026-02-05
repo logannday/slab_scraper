@@ -1,5 +1,6 @@
 node_modules/
 events.json
+venues.json
 api-discovery-results.json
 calendar-screenshot.png
 *.swp

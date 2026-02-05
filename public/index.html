@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VenuePilot Scraper</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 { color: #333; }
+    .section {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    h2 { margin-top: 0; color: #555; }
+    .form-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .btn-primary { background: #007bff; color: white; }
+    .btn-primary:hover { background: #0056b3; }
+    .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+    .btn-danger { background: #dc3545; color: white; }
+    .btn-danger:hover { background: #c82333; }
+    .btn-success { background: #28a745; color: white; }
+    .btn-success:hover { background: #218838; }
+    .venue-list { list-style: none; padding: 0; margin: 0; }
+    .venue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+    }
+    .venue-item:last-child { border-bottom: none; }
+    .venue-name { font-weight: 500; }
+    .venue-url { color: #666; font-size: 12px; }
+    .event-list { list-style: none; padding: 0; margin: 0; }
+    .event-item {
+      padding: 15px;
+      border-bottom: 1px solid #eee;
+    }
+    .event-item:last-child { border-bottom: none; }
+    .event-name { font-weight: 600; font-size: 16px; color: #333; }
+    .event-meta { color: #666; font-size: 14px; margin-top: 5px; }
+    .event-venue { color: #007bff; }
+    .loading { color: #666; font-style: italic; }
+    .error { color: #dc3545; }
+    .empty { color: #999; text-align: center; padding: 20px; }
+    .actions { display: flex; gap: 10px; margin-bottom: 15px; }
+  </style>
+</head>
+<body>
+  <h1>VenuePilot Scraper</h1>
+
+  <div class="section">
+    <h2>Add Venue</h2>
+    <div class="form-row">
+      <input type="text" id="venueUrl" placeholder="Enter venue URL (e.g., https://wildbuffalo.net)">
+      <button class="btn-primary" id="discoverBtn">Discover</button>
+    </div>
+    <div id="discoverStatus"></div>
+  </div>
+
+  <div class="section">
+    <h2>Venues</h2>
+    <ul class="venue-list" id="venueList">
+      <li class="empty">No venues added yet</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>Events</h2>
+    <div class="actions">
+      <button class="btn-primary" id="fetchEventsBtn">Fetch Events</button>
+      <button class="btn-success" id="exportCsvBtn">Export CSV</button>
+    </div>
+    <ul class="event-list" id="eventList">
+      <li class="empty">Click "Fetch Events" to load events</li>
+    </ul>
+  </div>
+
+  <script>
+    const venueUrlInput = document.getElementById('venueUrl');
+    const discoverBtn = document.getElementById('discoverBtn');
+    const discoverStatus = document.getElementById('discoverStatus');
+    const venueList = document.getElementById('venueList');
+    const eventList = document.getElementById('eventList');
+    const fetchEventsBtn = document.getElementById('fetchEventsBtn');
+    const exportCsvBtn = document.getElementById('exportCsvBtn');
+
+    // Load venues on page load
+    loadVenues();
+
+    discoverBtn.addEventListener('click', discoverVenue);
+    venueUrlInput.addEventListener('keypress', e => {
+      if (e.key === 'Enter') discoverVenue();
+    });
+    fetchEventsBtn.addEventListener('click', fetchEvents);
+    exportCsvBtn.addEventListener('click', exportCsv);
+
+    async function loadVenues() {
+      try {
+        const res = await fetch('/api/venues');
+        const venues = await res.json();
+        renderVenues(venues);
+      } catch (err) {
+        console.error('Failed to load venues:', err);
+      }
+    }
+
+    function renderVenues(venues) {
+      if (venues.length === 0) {
+        venueList.innerHTML = '<li class="empty">No venues added yet</li>';
+        return;
+      }
+      venueList.innerHTML = venues.map(v => `
+        <li class="venue-item">
+          <div>
+            <div class="venue-name">${escapeHtml(v.name)}</div>
+            <div class="venue-url">${escapeHtml(v.url)}</div>
+          </div>
+          <button class="btn-danger" onclick="removeVenue(${v.accountId})">Remove</button>
+        </li>
+      `).join('');
+    }
+
+    async function discoverVenue() {
+      const url = venueUrlInput.value.trim();
+      if (!url) return;
+
+      discoverBtn.disabled = true;
+      discoverStatus.innerHTML = '<span class="loading">Discovering venue... (this may take a few seconds)</span>';
+
+      try {
+        const res = await fetch('/api/venues/discover', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          discoverStatus.innerHTML = `<span class="error">${escapeHtml(data.error)}</span>`;
+        } else {
+          discoverStatus.innerHTML = `<span style="color: green">Added: ${escapeHtml(data.name)}</span>`;
+          venueUrlInput.value = '';
+          loadVenues();
+        }
+      } catch (err) {
+        discoverStatus.innerHTML = `<span class="error">Error: ${escapeHtml(err.message)}</span>`;
+      }
+
+      discoverBtn.disabled = false;
+    }
+
+    async function removeVenue(accountId) {
+      try {
+        await fetch(`/api/venues/${accountId}`, { method: 'DELETE' });
+        loadVenues();
+      } catch (err) {
+        console.error('Failed to remove venue:', err);
+      }
+    }
+
+    async function fetchEvents() {
+      eventList.innerHTML = '<li class="loading">Loading events...</li>';
+
+      try {
+        const res = await fetch('/api/events');
+        const events = await res.json();
+        renderEvents(events);
+      } catch (err) {
+        eventList.innerHTML = `<li class="error">Error: ${escapeHtml(err.message)}</li>`;
+      }
+    }
+
+    function renderEvents(events) {
+      if (events.length === 0) {
+        eventList.innerHTML = '<li class="empty">No events found</li>';
+        return;
+      }
+      eventList.innerHTML = events.map(e => `
+        <li class="event-item">
+          <div class="event-name">${escapeHtml(e.name)}</div>
+          <div class="event-meta">
+            ${escapeHtml(e.date)} &bull;
+            Doors: ${escapeHtml(e.doorTime)} &bull;
+            Show: ${escapeHtml(e.startTime)} &bull;
+            <span class="event-venue">${escapeHtml(e.venue)}</span> &bull;
+            ${escapeHtml(e.ageRestriction)}
+          </div>
+        </li>
+      `).join('');
+    }
+
+    function exportCsv() {
+      window.location.href = '/api/events/csv';
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>

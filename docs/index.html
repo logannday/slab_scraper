@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bellingham Shows</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f0f0f;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      padding: 24px 20px;
+      text-align: center;
+      border-bottom: 2px solid #e94560;
+    }
+
+    header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: #8a8a9a;
+      margin-top: 4px;
+      font-size: 14px;
+    }
+
+    main {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button:active { opacity: 0.8; }
+
+    .btn-primary {
+      background: #e94560;
+      color: #fff;
+      flex: 1;
+    }
+    .btn-primary:hover { background: #d63851; }
+
+    .btn-csv {
+      background: #1a1a2e;
+      color: #e94560;
+      border: 1px solid #e94560;
+    }
+    .btn-csv:hover { background: #e94560; color: #fff; }
+
+    .btn-small {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 4px;
+    }
+
+    .btn-remove {
+      background: transparent;
+      color: #666;
+      border: 1px solid #333;
+    }
+    .btn-remove:hover { color: #e94560; border-color: #e94560; }
+
+    .btn-add {
+      background: #e94560;
+      color: #fff;
+    }
+
+    .btn-discover {
+      background: #e94560;
+      color: #fff;
+      white-space: nowrap;
+    }
+    .btn-discover:disabled { background: #555; cursor: not-allowed; }
+
+    /* Add venue section */
+    .add-venue-section {
+      background: #1a1a1a;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .add-venue-section h2 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #ccc;
+      margin-bottom: 10px;
+    }
+
+    .discover-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .discover-form input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #0f0f0f;
+      color: #ccc;
+      font-size: 14px;
+    }
+
+    .discover-form input::placeholder { color: #555; }
+
+    .discover-status {
+      margin-top: 8px;
+      font-size: 13px;
+      min-height: 20px;
+    }
+
+    .discover-status.success { color: #2ecc71; }
+    .discover-status.error { color: #e74c3c; }
+    .discover-status.loading { color: #e94560; }
+
+    /* Event list */
+    .event-list {
+      list-style: none;
+    }
+
+    .date-group {
+      margin-bottom: 24px;
+    }
+
+    .date-header {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #e94560;
+      padding: 8px 0;
+      border-bottom: 1px solid #222;
+      margin-bottom: 8px;
+      position: sticky;
+      top: 0;
+      background: #0f0f0f;
+      z-index: 1;
+    }
+
+    .event-card {
+      background: #1a1a1a;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      border-left: 3px solid #e94560;
+    }
+
+    .event-name {
+      font-weight: 600;
+      font-size: 16px;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .event-details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      font-size: 13px;
+      color: #8a8a9a;
+    }
+
+    .event-detail {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .event-detail .label {
+      color: #555;
+    }
+
+    .event-venue {
+      color: #5dade2;
+    }
+
+    .event-support {
+      font-size: 13px;
+      color: #7a7a8a;
+      margin-top: 6px;
+      font-style: italic;
+    }
+
+    /* Status messages */
+    .status {
+      text-align: center;
+      padding: 40px 20px;
+      color: #555;
+    }
+
+    .status.loading { color: #e94560; }
+    .status.error { color: #e74c3c; }
+
+    .spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid #333;
+      border-top-color: #e94560;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Active venues */
+    .active-venues {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .active-venues:empty::after {
+      content: 'No venues added';
+      color: #555;
+      font-size: 13px;
+    }
+
+    .venue-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1a1a2e;
+      border: 1px solid #2a2a4e;
+      border-radius: 20px;
+      padding: 6px 10px 6px 14px;
+      font-size: 13px;
+      color: #ccc;
+    }
+
+    .venue-tag .remove-venue {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: #555;
+      font-size: 14px;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+      transition: all 0.15s;
+    }
+
+    .venue-tag .remove-venue:hover {
+      background: #e94560;
+      color: #fff;
+    }
+
+    /* Date filter */
+    .date-filter {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid #333;
+      background: transparent;
+      color: #8a8a9a;
+      transition: all 0.15s;
+    }
+
+    .chip:hover { border-color: #e94560; color: #ccc; }
+    .chip.active { background: #e94560; border-color: #e94560; color: #fff; }
+
+    .date-range {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .date-range input[type="date"] {
+      padding: 6px 8px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #0f0f0f;
+      color: #ccc;
+      font-size: 13px;
+      font-family: inherit;
+      color-scheme: dark;
+    }
+
+    .date-range span {
+      color: #555;
+      font-size: 13px;
+    }
+
+    /* Event count */
+    .event-count {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 500px) {
+      header h1 { font-size: 24px; }
+      .event-details { gap: 4px 12px; }
+      .date-filter { flex-direction: column; align-items: stretch; }
+      .date-range { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bellingham Shows</h1>
+    <p>Upcoming concerts and events</p>
+  </header>
+
+  <main>
+    <div class="add-venue-section">
+      <h2>Add a Venue</h2>
+      <div class="discover-form">
+        <input type="text" id="venueUrl" placeholder="Paste a venue calendar URL (https://wildbuffalo.net/#/calendar)" autocomplete="off">
+        <button class="btn-discover" id="discoverBtn">Add</button>
+      </div>
+      <div class="discover-status" id="discoverStatus"></div>
+    </div>
+
+    <div class="active-venues" id="venueList"></div>
+
+    <div class="controls">
+      <button class="btn-primary" id="fetchBtn">Load Events</button>
+      <button class="btn-csv" id="csvBtn">Download CSV</button>
+    </div>
+
+    <div class="date-filter" id="dateFilter" style="display:none;">
+      <div class="filter-chips">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="week">This Week</button>
+        <button class="chip" data-filter="month">This Month</button>
+        <button class="chip" data-filter="next-month">Next Month</button>
+        <button class="chip" data-filter="custom">Custom</button>
+      </div>
+      <div class="date-range" id="dateRange" style="display:none;">
+        <input type="date" id="filterFrom">
+        <span>to</span>
+        <input type="date" id="filterTo">
+      </div>
+    </div>
+
+    <div id="eventCount" class="event-count"></div>
+    <div id="events">
+      <div class="status">Click "Load Events" to see upcoming shows</div>
+    </div>
+  </main>
+
+  <script>
+    // --- Config ---
+    const GRAPHQL_URL = 'https://www.venuepilot.co/graphql';
+    const STORAGE_KEY = 'bellingham-shows-venues';
+    const DEFAULT_VENUES = [
+      { name: 'The Shakedown', accountId: 187 },
+      { name: 'Wild Buffalo', accountId: 191 }
+    ];
+
+    const EVENTS_QUERY = `
+      query ($accountIds: [Int!]!, $startDate: String!, $endDate: String, $search: String, $searchScope: String, $limit: Int, $page: Int) {
+        paginatedEvents(arguments: {accountIds: $accountIds, startDate: $startDate, endDate: $endDate, search: $search, searchScope: $searchScope, limit: $limit, page: $page}) {
+          collection {
+            id name date doorTime startTime endTime minimumAge promoter support description
+            venue { id name city state }
+          }
+          metadata { totalCount totalPages currentPage limitValue }
+        }
+      }`;
+
+    // --- State ---
+    let currentEvents = [];
+
+    // --- Venue Management ---
+    function getVenues() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) return JSON.parse(stored);
+      // First visit: seed with defaults
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_VENUES));
+      return [...DEFAULT_VENUES];
+    }
+
+    function saveVenues(venues) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(venues));
+    }
+
+    function renderVenues() {
+      const venues = getVenues();
+      const list = document.getElementById('venueList');
+      if (venues.length === 0) {
+        list.innerHTML = '';
+        return;
+      }
+      list.innerHTML = venues.map(v =>
+        `<span class="venue-tag">
+          ${esc(v.name)}
+          <button class="remove-venue" onclick="removeVenue(${v.accountId})" title="Remove ${esc(v.name)}">&times;</button>
+        </span>`
+      ).join('');
+    }
+
+    function removeVenue(accountId) {
+      const venues = getVenues().filter(v => v.accountId !== accountId);
+      saveVenues(venues);
+      renderVenues();
+      fetchEvents();
+    }
+
+    // --- Venue Discovery ---
+    const CORS_PROXY = 'https://api.allorigins.win/raw?url=';
+
+    async function discoverVenue() {
+      const urlInput = document.getElementById('venueUrl');
+      const statusEl = document.getElementById('discoverStatus');
+      const btn = document.getElementById('discoverBtn');
+      const url = urlInput.value.trim();
+
+      if (!url) return;
+
+      btn.disabled = true;
+      statusEl.className = 'discover-status loading';
+      statusEl.innerHTML = '<span class="spinner"></span>Looking up venue...';
+
+      try {
+        // Fetch the venue page via CORS proxy
+        const pageUrl = url.replace(/\/$/, '').replace(/#.*$/, '');
+        const res = await fetch(CORS_PROXY + encodeURIComponent(pageUrl));
+
+        if (!res.ok) throw new Error('Could not reach that URL');
+
+        const html = await res.text();
+
+        // Look for accountIds pattern in the page source
+        const idMatch = html.match(/accountIds\s*:\s*\[(\d+)\]/);
+        if (!idMatch) {
+          throw new Error('No VenuePilot calendar found on that page. Make sure the URL points to a venue that uses VenuePilot.');
+        }
+
+        const accountId = parseInt(idMatch[1]);
+
+        // Try to extract venue name from page title
+        const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+        let name = titleMatch ? titleMatch[1].trim() : '';
+        // Clean up common title patterns like "Venue Name | Something"
+        name = name.split(/\s*[|–—]\s*/)[0].trim();
+        if (!name) name = 'Venue ' + accountId;
+
+        // Check for duplicates
+        const venues = getVenues();
+        if (venues.some(v => v.accountId === accountId)) {
+          statusEl.className = 'discover-status error';
+          statusEl.textContent = name + ' is already in your list.';
+          btn.disabled = false;
+          return;
+        }
+
+        // Add it
+        venues.push({ name, accountId, url: pageUrl });
+        saveVenues(venues);
+        renderVenues();
+
+        statusEl.className = 'discover-status success';
+        statusEl.textContent = 'Added ' + name + '!';
+        urlInput.value = '';
+
+        // Auto-reload events with new venue
+        fetchEvents();
+      } catch (err) {
+        statusEl.className = 'discover-status error';
+        statusEl.textContent = err.message;
+      }
+
+      btn.disabled = false;
+    }
+
+    // --- API ---
+    async function fetchEvents() {
+      const venues = getVenues();
+      if (venues.length === 0) {
+        showStatus('Add a venue first (open "Manage Venues" below)');
+        return;
+      }
+
+      showStatus('<span class="spinner"></span>Loading events...', 'loading');
+
+      const now = new Date();
+      const startDate = formatDate(now);
+      const end = new Date(now.getFullYear(), now.getMonth() + 3, 0);
+      const endDate = formatDate(end);
+
+      try {
+        const res = await fetch(GRAPHQL_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            operationName: null,
+            variables: {
+              accountIds: venues.map(v => v.accountId),
+              startDate,
+              endDate,
+              search: '',
+              searchScope: '',
+              page: 1,
+              limit: 100
+            },
+            query: EVENTS_QUERY
+          })
+        });
+
+        const json = await res.json();
+
+        if (json.errors) {
+          throw new Error(json.errors.map(e => e.message).join(', '));
+        }
+
+        const result = json.data.paginatedEvents;
+        currentEvents = result.collection.map(formatEvent);
+        currentEvents.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        // Filter out past events
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        currentEvents = currentEvents.filter(e => new Date(e.date) >= today);
+
+        document.getElementById('dateFilter').style.display = '';
+        applyFilter();
+      } catch (err) {
+        showStatus('Failed to load events: ' + esc(err.message), 'error');
+      }
+    }
+
+    function formatEvent(event) {
+      const venue = event.venue || {};
+      return {
+        id: event.id,
+        name: event.name,
+        date: event.date,
+        doorTime: event.doorTime,
+        startTime: event.startTime,
+        endTime: event.endTime,
+        venue: venue.name || '',
+        location: [venue.city, venue.state].filter(Boolean).join(', '),
+        ageRestriction: event.minimumAge ? event.minimumAge + '+' : 'All Ages',
+        promoter: event.promoter,
+        support: event.support,
+        description: event.description
+      };
+    }
+
+    // --- Rendering ---
+    function renderEvents(events) {
+      const container = document.getElementById('events');
+      const countEl = document.getElementById('eventCount');
+
+      if (events.length === 0) {
+        countEl.textContent = '';
+        container.innerHTML = '<div class="status">No upcoming events found</div>';
+        return;
+      }
+
+      countEl.textContent = events.length + ' upcoming show' + (events.length === 1 ? '' : 's');
+
+      // Group by date
+      const groups = {};
+      for (const e of events) {
+        const key = e.date;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(e);
+      }
+
+      let html = '';
+      for (const [date, group] of Object.entries(groups)) {
+        const d = new Date(date + 'T12:00:00');
+        const label = d.toLocaleDateString('en-US', {
+          weekday: 'long', month: 'long', day: 'numeric'
+        });
+
+        html += `<div class="date-group">`;
+        html += `<div class="date-header">${esc(label)}</div>`;
+
+        for (const e of group) {
+          html += `<div class="event-card">`;
+          html += `<div class="event-name">${esc(e.name)}</div>`;
+          html += `<div class="event-details">`;
+          html += `<span class="event-detail"><span class="label">Doors</span> ${esc(formatTime(e.doorTime))}</span>`;
+          html += `<span class="event-detail"><span class="label">Show</span> ${esc(formatTime(e.startTime))}</span>`;
+          html += `<span class="event-detail event-venue">${esc(e.venue)}</span>`;
+          html += `<span class="event-detail">${esc(e.ageRestriction)}</span>`;
+          html += `</div>`;
+          if (e.support) {
+            html += `<div class="event-support">w/ ${esc(e.support)}</div>`;
+          }
+          html += `</div>`;
+        }
+
+        html += `</div>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function showStatus(msg, type) {
+      document.getElementById('eventCount').textContent = '';
+      document.getElementById('events').innerHTML =
+        `<div class="status ${type || ''}">${msg}</div>`;
+    }
+
+    // --- CSV Export ---
+    function exportCsv() {
+      if (currentEvents.length === 0) return;
+
+      const headers = ['Date', 'Day', 'Venue', 'Event', 'Doors', 'Show', 'Age', 'Support'];
+      const rows = currentEvents.map(e => {
+        const d = new Date(e.date + 'T12:00:00');
+        const day = d.toLocaleDateString('en-US', { weekday: 'short' });
+        return [e.date, day, e.venue, e.name, e.doorTime, e.startTime, e.ageRestriction, e.support || ''];
+      });
+
+      const csv = [
+        headers.join(','),
+        ...rows.map(row => row.map(csvEscape).join(','))
+      ].join('\n');
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'bellingham-shows.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // --- Helpers ---
+    function formatDate(d) {
+      return d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+    }
+
+    function formatTime(t) {
+      if (!t) return '--';
+      // Handle "HH:MM" or "HH:MM:SS" format
+      const parts = t.split(':');
+      if (parts.length < 2) return t;
+      let h = parseInt(parts[0]);
+      const m = parts[1];
+      const ampm = h >= 12 ? 'pm' : 'am';
+      if (h > 12) h -= 12;
+      if (h === 0) h = 12;
+      return h + ':' + m + ampm;
+    }
+
+    function esc(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function csvEscape(field) {
+      const s = String(field);
+      if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+      return s;
+    }
+
+    // --- Date Filtering ---
+    let activeFilter = 'all';
+
+    function getFilteredEvents() {
+      if (activeFilter === 'all') return currentEvents;
+
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      let from, to;
+
+      if (activeFilter === 'week') {
+        from = new Date(now);
+        to = new Date(now);
+        const day = now.getDay();
+        to.setDate(to.getDate() + (6 - day));
+      } else if (activeFilter === 'month') {
+        from = new Date(now);
+        to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      } else if (activeFilter === 'next-month') {
+        from = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        to = new Date(now.getFullYear(), now.getMonth() + 2, 0);
+      } else if (activeFilter === 'custom') {
+        const fromVal = document.getElementById('filterFrom').value;
+        const toVal = document.getElementById('filterTo').value;
+        from = fromVal ? new Date(fromVal + 'T00:00:00') : null;
+        to = toVal ? new Date(toVal + 'T23:59:59') : null;
+      }
+
+      return currentEvents.filter(e => {
+        const d = new Date(e.date + 'T12:00:00');
+        if (from && d < from) return false;
+        if (to && d > to) return false;
+        return true;
+      });
+    }
+
+    function applyFilter() {
+      renderEvents(getFilteredEvents());
+    }
+
+    function setActiveChip(filter) {
+      activeFilter = filter;
+      document.querySelectorAll('.date-filter .chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      document.getElementById('dateRange').style.display = filter === 'custom' ? '' : 'none';
+      applyFilter();
+    }
+
+    // --- Init ---
+    renderVenues();
+
+    document.getElementById('fetchBtn').addEventListener('click', fetchEvents);
+    document.getElementById('csvBtn').addEventListener('click', exportCsv);
+    document.getElementById('discoverBtn').addEventListener('click', discoverVenue);
+    document.getElementById('venueUrl').addEventListener('keypress', e => {
+      if (e.key === 'Enter') discoverVenue();
+    });
+
+    document.querySelectorAll('.date-filter .chip').forEach(btn => {
+      btn.addEventListener('click', () => setActiveChip(btn.dataset.filter));
+    });
+    document.getElementById('filterFrom').addEventListener('change', applyFilter);
+    document.getElementById('filterTo').addEventListener('change', applyFilter);
+
+    // Auto-load events on page visit
+    fetchEvents();
+  </script>
+</body>
+</html>
